@@ -1,0 +1,70 @@
+[project]
+name = "adp-sdk"
+version = "0.1.0"
+description = "Agentic Data Protocol (ADP) Python SDK"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+authors = [{ name = "ADP Contributors" }]
+keywords = ["adp", "agentic-data-protocol", "llm", "ai", "data-access"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Typing :: Typed",
+]
+dependencies = [
+    "anyio>=4.5",
+    "pydantic>=2.12.0",
+    "starlette>=0.27",
+    "uvicorn>=0.31.1",
+    "sse-starlette>=1.6.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.0",
+    "httpx>=0.27.1",
+    "pyright>=1.1.400",
+    "ruff>=0.8.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/agenticdataprotocol/agenticdataprotocol"
+Repository = "https://github.com/agenticdataprotocol/agenticdataprotocol"
+Issues = "https://github.com/agenticdataprotocol/agenticdataprotocol/issues"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/adp_sdk"]
+
+[tool.pyright]
+typeCheckingMode = "strict"
+include = ["src/adp_sdk", "tests"]
+venvPath = "."
+venv = ".venv"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = [
+    "E",      # pycodestyle
+    "F",      # pyflakes
+    "I",      # isort
+    "UP",     # pyupgrade
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
