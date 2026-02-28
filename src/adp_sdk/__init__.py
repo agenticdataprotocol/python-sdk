@@ -1,10 +1,122 @@
 """ADP SDK - Python SDK for the Agentic Data Protocol."""
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from adp_sdk.client import ClientSession
+from adp_sdk.shared import (
+    ADPError,
+    ExecutionFailedError,
+    InternalError,
+    InvalidParamsError,
+    InvalidRequestError,
+    MethodNotFoundError,
+    ParseError,
+    ResourceNotFoundError,
+    UnauthorizedError,
+    ValidationFailedError,
+)
+from adp_sdk.transports import Transport
+from adp_sdk.transports.stdio import StdioClientTransport
 from adp_sdk.types import LATEST_PROTOCOL_VERSION
+from adp_sdk.types.common import (
+    Capabilities,
+    FieldDefinition,
+    IdentityPredicate,
+    IntentClass,
+    Predicate,
+    PredicateGroup,
+    Resource,
+    UsageContract,
+    ValidationIssue,
+)
+from adp_sdk.types.intents import (
+    IngestIntent,
+    Intent,
+    LookupIntent,
+    QueryIntent,
+    ReviseIntent,
+)
+from adp_sdk.types.responses import (
+    DescribeResult,
+    DiscoverResult,
+    ExecuteResult,
+    InitializeResult,
+    ValidateResult,
+)
 
 __version__ = "0.1.0"
+
+
+@asynccontextmanager
+async def stdio_client(
+    command: str,
+    args: list[str] | None = None,
+    env: dict[str, str] | None = None,
+    cwd: str | None = None,
+) -> AsyncIterator[ClientSession]:
+    """Create a :class:`ClientSession` connected via stdio transport.
+
+    Launches *command* as a subprocess and communicates over
+    stdin/stdout using newline-delimited JSON.
+
+    Usage::
+
+        async with stdio_client("python", ["-m", "adp_hypervisor"]) as session:
+            resources = await session.discover()
+
+    Args:
+        command: The executable to run.
+        args: Command-line arguments.
+        env: Additional environment variables.
+        cwd: Working directory for the subprocess.
+
+    Yields:
+        An initialized :class:`ClientSession`.
+    """
+    transport = StdioClientTransport(command, args=args, env=env, cwd=cwd)
+    async with ClientSession(transport) as session:
+        yield session
+
 
 __all__ = [
     "__version__",
     "LATEST_PROTOCOL_VERSION",
+    # Convenience
+    "stdio_client",
+    # Core classes
+    "ClientSession",
+    "Transport",
+    "StdioClientTransport",
+    # Protocol types
+    "Capabilities",
+    "DescribeResult",
+    "DiscoverResult",
+    "ExecuteResult",
+    "FieldDefinition",
+    "IdentityPredicate",
+    "IngestIntent",
+    "InitializeResult",
+    "Intent",
+    "IntentClass",
+    "LookupIntent",
+    "Predicate",
+    "PredicateGroup",
+    "QueryIntent",
+    "Resource",
+    "ReviseIntent",
+    "UsageContract",
+    "ValidateResult",
+    "ValidationIssue",
+    # Exceptions
+    "ADPError",
+    "ExecutionFailedError",
+    "InternalError",
+    "InvalidParamsError",
+    "InvalidRequestError",
+    "MethodNotFoundError",
+    "ParseError",
+    "ResourceNotFoundError",
+    "UnauthorizedError",
+    "ValidationFailedError",
 ]

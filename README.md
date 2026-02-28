@@ -1,6 +1,12 @@
 # ADP Python SDK
 
-Python SDK for the Agentic Data Protocol (ADP) - a deterministic, policy-aware protocol that allows AI agents to access heterogeneous data systems safely and reproducibly via a unified intent interface.
+Python SDK for the **Agentic Data Protocol (ADP)** — a deterministic, policy-aware
+protocol that allows AI agents to access heterogeneous data systems safely and
+reproducibly via a unified intent interface.
+
+This SDK provides a **client-side** API for connecting to any ADP-compliant server
+(such as [adp-hypervisor](https://github.com/agntcy/adp-hypervisor)) over **stdio
+transport**.
 
 ## Installation
 
@@ -12,10 +18,74 @@ uv add adp-sdk
 pip install adp-sdk
 ```
 
+## Quick Start
+
+```python
+import asyncio
+from adp_sdk import stdio_client, QueryIntent, PredicateGroup
+
+async def main():
+    async with stdio_client("python", ["-m", "adp_hypervisor", "--config", "config.yaml"]) as session:
+        # 1. Discover available resources
+        discovery = await session.discover()
+        for resource in discovery.resources:
+            print(f"  {resource.resource_id}: {resource.description}")
+
+        # 2. Describe a resource to get its usage contract
+        contract = await session.describe("com.example:users", "QUERY")
+        print(f"Fields: {[f.field_id for f in contract.usage_contract.fields]}")
+
+        # 3. Execute an intent
+        intent = QueryIntent(
+            intentClass="QUERY",
+            predicates=PredicateGroup(op="AND", predicates=[]),
+        )
+        result = await session.execute("com.example:users", intent)
+        print(f"Got {len(result.results)} rows")
+
+asyncio.run(main())
+```
+
+## API Overview
+
+### `stdio_client` (convenience)
+
+```python
+async with stdio_client(command, args=None, env=None, cwd=None) as session:
+    ...
+```
+
+Launches an ADP server as a subprocess and returns an initialized `ClientSession`.
+
+### `ClientSession`
+
+| Method | Description |
+|--------|-------------|
+| `discover(filter?, cursor?)` | List available resources |
+| `describe(resource_id, intent_class, version?, cursor?)` | Get a resource's usage contract |
+| `validate(resource_id, intent)` | Check if an intent is valid |
+| `execute(resource_id, intent, cursor?)` | Run an intent against a resource |
+| `ping()` | Check server liveness |
+
+### Error Handling
+
+All server errors are mapped to typed exceptions:
+
+```python
+from adp_sdk import ResourceNotFoundError, ValidationFailedError
+
+try:
+    result = await session.execute("com.example:missing", intent)
+except ResourceNotFoundError as e:
+    print(f"Resource not found: {e}")
+except ValidationFailedError as e:
+    print(f"Invalid intent: {e}")
+```
+
 ## Development
 
 ```bash
-# Install development dependencies
+# Install dependencies
 uv sync --all-extras
 
 # Run tests
