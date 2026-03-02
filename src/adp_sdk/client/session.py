@@ -115,9 +115,7 @@ class ClientSession:
         result = await self._send_request("adp.initialize", params, InitializeResult)
 
         if result.protocol_version not in SUPPORTED_PROTOCOL_VERSIONS:
-            raise RuntimeError(
-                f"Unsupported protocol version from the server: {result.protocol_version}"
-            )
+            raise RuntimeError(f"Unsupported protocol version from the server: {result.protocol_version}")
 
         self._server_info = result.server_info
         self._server_capabilities = result.capabilities
