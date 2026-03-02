@@ -178,6 +178,24 @@ class TestClientSessionLifecycle(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(RuntimeError):
             await session.initialize()
 
+    async def test_initialize_unsupported_protocol_version(self) -> None:
+        response = {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "result": {
+                "protocolVersion": "1970-01-01",
+                "capabilities": {},
+                "serverInfo": {"name": "old-server", "version": "0.1.0"},
+            },
+        }
+        transport = _MockTransport([response])
+        session = ClientSession(transport)
+        await transport.start()
+
+        with self.assertRaises(RuntimeError, msg="Unsupported protocol version"):
+            await session.initialize()
+        self.assertFalse(session.initialized)
+
     async def test_context_manager(self) -> None:
         transport = _MockTransport([_make_init_response()])
         async with ClientSession(transport) as session:

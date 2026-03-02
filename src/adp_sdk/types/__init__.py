@@ -54,6 +54,7 @@ from .jsonrpc import (
     METHOD_NOT_FOUND,
     PARSE_ERROR,
     RESOURCE_NOT_FOUND,
+    SUPPORTED_PROTOCOL_VERSIONS,
     UNAUTHORIZED,
     VALIDATION_FAILED,
     Cursor,
@@ -92,6 +93,7 @@ __all__ = [
     # JSON-RPC
     "JSONRPC_VERSION",
     "LATEST_PROTOCOL_VERSION",
+    "SUPPORTED_PROTOCOL_VERSIONS",
     "RequestId",
     "ProgressToken",
     "Cursor",

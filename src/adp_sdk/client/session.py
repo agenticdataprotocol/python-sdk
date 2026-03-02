@@ -19,6 +19,7 @@ from adp_sdk.shared import (
 from adp_sdk.transports import Transport
 from adp_sdk.types import (
     LATEST_PROTOCOL_VERSION,
+    SUPPORTED_PROTOCOL_VERSIONS,
     ClientCapabilities,
     DescribeRequestParams,
     DescribeResult,
@@ -112,6 +113,11 @@ class ClientSession:
             clientInfo=self._client_info,
         )
         result = await self._send_request("adp.initialize", params, InitializeResult)
+
+        if result.protocol_version not in SUPPORTED_PROTOCOL_VERSIONS:
+            raise RuntimeError(
+                f"Unsupported protocol version from the server: {result.protocol_version}"
+            )
 
         self._server_info = result.server_info
         self._server_capabilities = result.capabilities

@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 # Protocol constants
 JSONRPC_VERSION: Literal["2.0"] = "2.0"
 LATEST_PROTOCOL_VERSION = "2026-01-20"
+SUPPORTED_PROTOCOL_VERSIONS = [LATEST_PROTOCOL_VERSION]
 
 # Type aliases
 RequestId = str | int
