@@ -77,7 +77,7 @@ class SimilarValue(BaseModel):
     )
 
 
-PredicateValue = str | int | float | bool | list[str | int | float | bool] | SimilarValue
+PredicateValue = str | int | bool | list[str | int | bool] | SimilarValue
 
 
 class Predicate(BaseModel):
@@ -189,7 +189,7 @@ class FieldMetadata(BaseModel):
     vector: VectorMetadata | None = PydanticField(
         default=None, description="For VECTOR fields, specifies vector dimensions and distance function."
     )
-    samples: list[str | int | bool] | None = PydanticField(default=None, description="Sample values for this field.")
+    samples: list[Any] | None = PydanticField(default=None, description="Sample values for this field.")
 
 
 class FieldDefinition(BaseModel):
@@ -198,7 +198,7 @@ class FieldDefinition(BaseModel):
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
 
     field_id: str = PydanticField(alias="fieldId", description="The field identifier.")
-    type: FieldType = PydanticField(description="The data type of this field.")
+    type: FieldType | None = PydanticField(default=None, description="The data type of this field.")
     description: str | None = PydanticField(default=None, description="Human-readable description of the field.")
     samples: list[Any] | None = PydanticField(default=None, description="Sample values for this field.")
     is_masked: bool | None = PydanticField(
