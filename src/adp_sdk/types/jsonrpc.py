@@ -21,7 +21,7 @@ Cursor = str
 class RequestMeta(BaseModel):
     """Metadata for a request."""
 
-    model_config = ConfigDict(extra="allow")
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
 
     progress_token: ProgressToken | None = Field(default=None, alias="progressToken")
 
@@ -29,7 +29,7 @@ class RequestMeta(BaseModel):
 class RequestParams(BaseModel):
     """Common params for any request."""
 
-    model_config = ConfigDict(extra="allow")
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
 
     meta: RequestMeta | None = Field(default=None, alias="_meta")
 
@@ -37,7 +37,7 @@ class RequestParams(BaseModel):
 class Result(BaseModel):
     """Common result type for all successful responses."""
 
-    model_config = ConfigDict(extra="allow")
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
 
     meta: dict[str, Any] | None = Field(default=None, alias="_meta")
 
