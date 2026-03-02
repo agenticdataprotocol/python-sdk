@@ -27,7 +27,10 @@ class StdioClientTransport(Transport):
 
     Usage::
 
-        transport = StdioClientTransport("python", ["-m", "adp_hypervisor"])
+        transport = StdioClientTransport(
+            "python",
+            ["-m", "adp_hypervisor", "--config", "/path/to/manifests"],
+        )
         async with transport:
             await transport.write_message('{"jsonrpc":"2.0",...}')
             response = await transport.read_message()
