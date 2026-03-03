@@ -11,6 +11,7 @@ import logging
 from types import TracebackType
 from typing import Any
 
+from adp_sdk import __version__
 from adp_sdk.shared import (
     deserialize_json,
     get_exception_for_error_code,
@@ -43,6 +44,8 @@ from adp_sdk.types.intents import Intent
 
 logger = logging.getLogger(__name__)
 
+_SDK_NAME = "adp-sdk-python"
+
 
 class ClientSession:
     """High-level ADP client session.
@@ -66,8 +69,8 @@ class ClientSession:
     ) -> None:
         self._transport = transport
         self._client_info = client_info or Implementation(
-            name="adp-sdk-python",
-            version="0.1.0",
+            name=_SDK_NAME,
+            version=__version__,
         )
         self._capabilities = capabilities or ClientCapabilities()
         self._id_counter = itertools.count(1)
