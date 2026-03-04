@@ -8,10 +8,10 @@ from __future__ import annotations
 
 import itertools
 import logging
+from importlib.metadata import version as _pkg_version
 from types import TracebackType
 from typing import Any
 
-from adp_sdk import __version__
 from adp_sdk.shared import (
     deserialize_json,
     get_exception_for_error_code,
@@ -45,6 +45,7 @@ from adp_sdk.types.intents import Intent
 logger = logging.getLogger(__name__)
 
 _SDK_NAME = "adp-sdk-python"
+_SDK_VERSION = _pkg_version("adp-sdk")
 
 
 class ClientSession:
@@ -70,7 +71,7 @@ class ClientSession:
         self._transport = transport
         self._client_info = client_info or Implementation(
             name=_SDK_NAME,
-            version=__version__,
+            version=_SDK_VERSION,
         )
         self._capabilities = capabilities or ClientCapabilities()
         self._id_counter = itertools.count(1)
