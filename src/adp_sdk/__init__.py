@@ -3,7 +3,7 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from adp_sdk.client import ClientSession
+from adp_sdk.client import ClientSession, basic_auth
 from adp_sdk.shared import (
     ADPError,
     ExecutionFailedError,
@@ -55,6 +55,7 @@ async def stdio_client(
     args: list[str] | None = None,
     env: dict[str, str] | None = None,
     cwd: str | None = None,
+    authorization: str | None = None,
 ) -> AsyncIterator[ClientSession]:
     """Create a :class:`ClientSession` connected via stdio transport.
 
@@ -71,12 +72,14 @@ async def stdio_client(
         args: Command-line arguments.
         env: Additional environment variables.
         cwd: Working directory for the subprocess.
+        authorization: Optional authorization header value for requests
+            (e.g. ``basic_auth("user", "pass")``).
 
     Yields:
         An initialized :class:`ClientSession`.
     """
     transport = StdioClientTransport(command, args=args, env=env, cwd=cwd)
-    async with ClientSession(transport) as session:
+    async with ClientSession(transport, authorization=authorization) as session:
         yield session
 
 
@@ -85,6 +88,7 @@ __all__ = [
     "LATEST_PROTOCOL_VERSION",
     # Convenience
     "stdio_client",
+    "basic_auth",
     # Core classes
     "ClientSession",
     "Transport",

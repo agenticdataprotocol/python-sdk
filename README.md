@@ -22,10 +22,13 @@ pip install adp-sdk
 
 ```python
 import asyncio
-from adp_sdk import stdio_client, QueryIntent, PredicateGroup
+from adp_sdk import stdio_client, basic_auth, QueryIntent, PredicateGroup
 
 async def main():
-    async with stdio_client("python", ["-m", "adp_hypervisor", "--config", "config.yaml"]) as session:
+    async with stdio_client(
+        "python", ["-m", "adp_hypervisor", "--config", "config.yaml"],
+        authorization=basic_auth("alice", "secret"),
+    ) as session:
         # 1. Discover available resources
         discovery = await session.discover()
         for resource in discovery.resources:
@@ -51,7 +54,7 @@ asyncio.run(main())
 ### `stdio_client` (convenience)
 
 ```python
-async with stdio_client(command, args=None, env=None, cwd=None) as session:
+async with stdio_client(command, args=None, env=None, cwd=None, authorization=None) as session:
     ...
 ```
 
