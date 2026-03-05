@@ -77,7 +77,7 @@ class SimilarValue(BaseModel):
     )
 
 
-PredicateValue = str | int | bool | list[str | int | bool] | SimilarValue
+PredicateValue = str | int | float | bool | list[str | int | float | bool] | SimilarValue
 
 
 class Predicate(BaseModel):
@@ -97,7 +97,7 @@ class IdentityPredicate(BaseModel):
 
     field_id: str = PydanticField(alias="fieldId", description="The field identifier to filter on.")
     op: Literal["EQ"] = PydanticField(description="The comparison operator. Must be EQ for identity lookups.")
-    value: str | int | bool = PydanticField(description="The value to compare against.")
+    value: str | int | float | bool = PydanticField(description="The value to compare against.")
 
 
 class PredicateGroup(BaseModel):
@@ -111,6 +111,9 @@ class PredicateGroup(BaseModel):
 
 # Resolve forward reference
 PredicateGroup.model_rebuild()
+
+PredicateExpression = Predicate | PredicateGroup
+"""A predicate expression that can be either a single predicate or a group of predicates."""
 
 
 class Implementation(BaseModel):
