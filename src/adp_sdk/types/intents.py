@@ -8,7 +8,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .common import IdentityPredicate, PredicateGroup, ResourceId, SortOrder
+from .common import IdentityPredicate, PredicateExpression, ResourceId, SortOrder
 
 
 class LookupIntent(BaseModel):
@@ -29,7 +29,7 @@ class QueryIntent(BaseModel):
 
     intent_class: Literal["QUERY"] = Field(alias="intentClass")
     resource_id: ResourceId = Field(alias="resourceId", description="The resource to operate on.")
-    predicates: PredicateGroup = Field(description="Predicates for filtering data.")
+    predicates: PredicateExpression = Field(description="Predicates for filtering data.")
     projections: list[str] | None = Field(default=None, description="Fields to project.")
     order_by: list[SortOrder] | None = Field(default=None, alias="orderBy", description="Fields to order results by.")
     limit: int | None = Field(default=None, description="The maximum number of results to return.")
@@ -54,7 +54,7 @@ class ReviseIntent(BaseModel):
 
     intent_class: Literal["REVISE"] = Field(alias="intentClass")
     resource_id: ResourceId = Field(alias="resourceId", description="The resource to operate on.")
-    predicates: PredicateGroup = Field(description="Predicates to identify the records to update.")
+    predicates: PredicateExpression = Field(description="Predicates to identify the records to update.")
     payload: dict[str, Any] = Field(description="The data payload containing the fields to update.")
 
 

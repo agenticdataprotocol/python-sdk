@@ -98,6 +98,16 @@ class TestIntents(unittest.TestCase):
         self.assertEqual(intent.resource_id, "com.example:users")
         self.assertEqual(intent.limit, 100)
 
+    def test_query_intent_with_single_predicate(self) -> None:
+        """PredicateExpression allows a single Predicate without wrapping in a group."""
+        intent = QueryIntent(
+            intent_class="QUERY",
+            resource_id="com.example:users",
+            predicates=Predicate(field_id="status", op="EQ", value="active"),
+        )
+        self.assertIsInstance(intent.predicates, Predicate)
+        self.assertEqual(intent.predicates.field_id, "status")  # type: ignore[union-attr]
+
     def test_intent_serialization(self) -> None:
         intent = LookupIntent(
             intent_class="LOOKUP",
