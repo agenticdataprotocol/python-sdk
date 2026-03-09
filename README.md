@@ -41,9 +41,10 @@ async def main():
         # 3. Execute an intent
         intent = QueryIntent(
             intentClass="QUERY",
+            resourceId="com.example:users",
             predicates=PredicateGroup(op="AND", predicates=[]),
         )
-        result = await session.execute("com.example:users", intent)
+        result = await session.execute(intent)
         print(f"Got {len(result.results)} rows")
 
 asyncio.run(main())
@@ -66,8 +67,8 @@ Launches an ADP server as a subprocess and returns an initialized `ClientSession
 |--------|-------------|
 | `discover(filter?, cursor?)` | List available resources |
 | `describe(resource_id, intent_class, version?, cursor?)` | Get a resource's usage contract |
-| `validate(resource_id, intent)` | Check if an intent is valid |
-| `execute(resource_id, intent, cursor?)` | Run an intent against a resource |
+| `validate(intent)` | Check if an intent is valid |
+| `execute(intent, cursor?)` | Run an intent against a resource |
 | `ping()` | Check server liveness |
 
 ### Error Handling
@@ -78,7 +79,7 @@ All server errors are mapped to typed exceptions:
 from adp_sdk import ResourceNotFoundError, ValidationFailedError
 
 try:
-    result = await session.execute("com.example:missing", intent)
+    result = await session.execute(intent)
 except ResourceNotFoundError as e:
     print(f"Resource not found: {e}")
 except ValidationFailedError as e:
@@ -92,7 +93,7 @@ except ValidationFailedError as e:
 uv sync --all-extras
 
 # Run tests
-uv run pytest
+uv run python -m unittest discover -s tests -v
 
 # Type checking
 uv run pyright
