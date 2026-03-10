@@ -54,7 +54,7 @@ asyncio.run(main())
 ### `stdio_client` (convenience)
 
 ```python
-async with stdio_client(command, args=None, env=None, cwd=None, authorization=None) as session:
+async with stdio_client(command, authorization=basic_auth("user", "secret")) as session:
     ...
 ```
 
