@@ -509,7 +509,6 @@ class TestClientSessionAuthorization(unittest.IsolatedAsyncioTestCase):
             self.assertNotIn("authorization", meta)
 
 
-
 # ============================================================================
 
 
