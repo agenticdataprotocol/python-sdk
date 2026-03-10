@@ -542,3 +542,11 @@ class TestBasicAuth(unittest.TestCase):
         _, _, payload = auth.partition(" ")
         decoded = base64.b64decode(payload).decode()
         self.assertEqual(decoded, "user:pass")
+
+    def test_basic_auth_empty_username_raises(self) -> None:
+        with self.assertRaises(ValueError, msg="username must not be empty"):
+            basic_auth("")
+
+    def test_basic_auth_username_with_colon_raises(self) -> None:
+        with self.assertRaises(ValueError, msg="username must not contain a colon character"):
+            basic_auth("user:name", "pass")

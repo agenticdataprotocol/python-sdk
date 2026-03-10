@@ -67,12 +67,19 @@ def basic_auth(username: str, password: str = "") -> str:
     """Build a Basic Authorization header value.
 
     Args:
-        username: The username.
+        username: The username. Must be non-empty and must not contain a colon.
         password: The password (defaults to empty string).
 
     Returns:
         A string in the format ``"Basic <base64(username:password)>"``.
+
+    Raises:
+        ValueError: If ``username`` is empty or contains a colon character.
     """
+    if not username:
+        raise ValueError("username must not be empty")
+    if ":" in username:
+        raise ValueError("username must not contain a colon character")
     credentials = base64.b64encode(f"{username}:{password}".encode()).decode()
     return f"Basic {credentials}"
 
