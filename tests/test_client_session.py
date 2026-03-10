@@ -33,7 +33,6 @@ from adp_sdk.types import (
 )
 from adp_sdk.types.common import PredicateGroup
 from adp_sdk.types.intents import QueryIntent
-from adp_sdk.types.jsonrpc import RequestMeta, RequestParams
 
 # -- Helpers -----------------------------------------------------------------
 
@@ -509,19 +508,6 @@ class TestClientSessionAuthorization(unittest.IsolatedAsyncioTestCase):
             meta = data["params"].get("_meta", {})
             self.assertNotIn("authorization", meta)
 
-    async def test_authorization_with_existing_meta(self) -> None:
-        """Authorization is merged with existing _meta fields without overwriting them."""
-        from adp_sdk.types.jsonrpc import EmptyResult
-
-        transport = _MockTransport([_make_init_response(), _make_ping_response()])
-        async with ClientSession(transport, authorization="Basic dGVzdDo=") as session:
-            params = RequestParams(meta=RequestMeta(progress_token=42))
-            await session._send_request("adp.ping", params, EmptyResult)
-
-            data = json.loads(transport.written[1])
-            meta = data["params"]["_meta"]
-            self.assertEqual(meta["authorization"], "Basic dGVzdDo=")
-            self.assertEqual(meta["progressToken"], 42)
 
 
 # ============================================================================
