@@ -20,7 +20,6 @@ from typing import Any
 
 from adp_sdk.client import ClientSession
 from adp_sdk.client.session import basic_auth
-from adp_sdk.types.jsonrpc import RequestMeta, RequestParams
 from adp_sdk.shared import (
     ADPError,
     InvalidParamsError,
@@ -34,6 +33,7 @@ from adp_sdk.types import (
 )
 from adp_sdk.types.common import PredicateGroup
 from adp_sdk.types.intents import QueryIntent
+from adp_sdk.types.jsonrpc import RequestMeta, RequestParams
 
 # -- Helpers -----------------------------------------------------------------
 
