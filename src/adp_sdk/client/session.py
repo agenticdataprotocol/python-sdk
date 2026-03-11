@@ -20,6 +20,7 @@ initialization, capability negotiation, and all protocol operations.
 
 from __future__ import annotations
 
+import base64
 import itertools
 import logging
 from importlib.metadata import version as _pkg_version
@@ -62,6 +63,27 @@ _SDK_NAME = "adp-sdk-python"
 _SDK_VERSION = _pkg_version("adp-sdk")
 
 
+def basic_auth(username: str, password: str = "") -> str:
+    """Build a Basic Authorization header value.
+
+    Args:
+        username: The username. Must be non-empty and must not contain a colon.
+        password: The password (defaults to empty string).
+
+    Returns:
+        A string in the format ``"Basic <base64(username:password)>"``.
+
+    Raises:
+        ValueError: If ``username`` is empty or contains a colon character.
+    """
+    if not username:
+        raise ValueError("username must not be empty")
+    if ":" in username:
+        raise ValueError("username must not contain a colon character")
+    credentials = base64.b64encode(f"{username}:{password}".encode()).decode()
+    return f"Basic {credentials}"
+
+
 class ClientSession:
     """High-level ADP client session.
 
@@ -81,6 +103,7 @@ class ClientSession:
         transport: Transport,
         client_info: Implementation | None = None,
         capabilities: ClientCapabilities | None = None,
+        authorization: str | None = None,
     ) -> None:
         self._transport = transport
         self._client_info = client_info or Implementation(
@@ -88,6 +111,7 @@ class ClientSession:
             version=_SDK_VERSION,
         )
         self._capabilities = capabilities or ClientCapabilities()
+        self._authorization = authorization
         self._id_counter = itertools.count(1)
         self._initialized = False
         self._server_info: Implementation | None = None
@@ -288,10 +312,16 @@ class ClientSession:
             ConnectionError: If the transport connection is lost.
         """
         request_id = next(self._id_counter)
+        params_dict = params.model_dump(by_alias=True, exclude_none=True)
+
+        if self._authorization is not None:
+            meta = params_dict.setdefault("_meta", {})
+            meta["authorization"] = self._authorization
+
         request = JSONRPCRequest(
             id=request_id,
             method=method,
-            params=params.model_dump(by_alias=True, exclude_none=True),
+            params=params_dict,
         )
 
         await self._transport.write_message(serialize_message(request))

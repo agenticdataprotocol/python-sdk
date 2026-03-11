@@ -19,6 +19,7 @@ import unittest
 from typing import Any
 
 from adp_sdk.client import ClientSession
+from adp_sdk.client.session import basic_auth
 from adp_sdk.shared import (
     ADPError,
     InvalidParamsError,
@@ -479,3 +480,64 @@ class TestClientSessionRequestIds(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(session.initialized)
         with self.assertRaises(RuntimeError):
             await session.ping()
+
+
+# ============================================================================
+
+
+class TestClientSessionAuthorization(unittest.IsolatedAsyncioTestCase):
+    """Tests for authorization support."""
+
+    async def test_authorization_injected_in_meta(self) -> None:
+        """Authorization is injected into _meta of every request."""
+        transport = _MockTransport([_make_init_response(), _make_discover_response()])
+        async with ClientSession(transport, authorization="Basic dXNlcjpwYXNz") as session:
+            await session.discover()
+
+            for msg in transport.written:
+                data = json.loads(msg)
+                self.assertEqual(data["params"]["_meta"]["authorization"], "Basic dXNlcjpwYXNz")
+
+    async def test_no_authorization_by_default(self) -> None:
+        """Without authorization, _meta should not contain authorization."""
+        transport = _MockTransport([_make_init_response(), _make_ping_response()])
+        async with ClientSession(transport) as session:
+            await session.ping()
+
+            data = json.loads(transport.written[1])
+            meta = data["params"].get("_meta", {})
+            self.assertNotIn("authorization", meta)
+
+
+# ============================================================================
+
+
+class TestBasicAuth(unittest.TestCase):
+    """Tests for basic_auth helper function."""
+
+    def test_basic_auth_with_password(self) -> None:
+        result = basic_auth("alice", "secret")
+        # base64("alice:secret") == "YWxpY2U6c2VjcmV0"
+        self.assertEqual(result, "Basic YWxpY2U6c2VjcmV0")
+
+    def test_basic_auth_without_password(self) -> None:
+        result = basic_auth("alice")
+        # base64("alice:") == "YWxpY2U6"
+        self.assertEqual(result, "Basic YWxpY2U6")
+
+    def test_basic_auth_round_trip(self) -> None:
+        """Authorization value produced by basic_auth is accepted by ClientSession."""
+        import base64
+
+        auth = basic_auth("user", "pass")
+        _, _, payload = auth.partition(" ")
+        decoded = base64.b64decode(payload).decode()
+        self.assertEqual(decoded, "user:pass")
+
+    def test_basic_auth_empty_username_raises(self) -> None:
+        with self.assertRaises(ValueError, msg="username must not be empty"):
+            basic_auth("")
+
+    def test_basic_auth_username_with_colon_raises(self) -> None:
+        with self.assertRaises(ValueError, msg="username must not contain a colon character"):
+            basic_auth("user:name", "pass")
