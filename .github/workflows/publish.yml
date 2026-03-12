@@ -18,8 +18,8 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version to publish (must match version in pyproject.toml, e.g. 0.1.0)"
-        required: true
+        description: "Version to publish (required for testpypi, e.g. 0.1.0.dev1). Ignored for pypi."
+        required: false
         type: string
       environment:
         description: "Target PyPI environment"
@@ -55,15 +55,20 @@ jobs:
       - name: Set up Python
         run: uv python install 3.13
 
-      - name: Verify version matches pyproject.toml
+      - name: Resolve version
         run: |
-          ACTUAL=$(uv run python -c "import tomllib; f=open('pyproject.toml','rb'); d=tomllib.load(f); print(d['project']['version'])")
-          EXPECTED="${{ github.event.inputs.version }}"
-          if [ "${ACTUAL}" != "${EXPECTED}" ]; then
-            echo "Version mismatch: pyproject.toml has '${ACTUAL}', but input is '${EXPECTED}'"
-            exit 1
+          if [ "${{ github.event.inputs.environment }}" = "testpypi" ]; then
+            VERSION="${{ github.event.inputs.version }}"
+            if [ -z "${VERSION}" ]; then
+              echo "Error: version input is required when publishing to testpypi"
+              exit 1
+            fi
+            echo "Patching pyproject.toml with version: ${VERSION}"
+            sed -i "s/^version = \".*\"/version = \"${VERSION}\"/" pyproject.toml
+          else
+            VERSION=$(uv run python -c "import tomllib; f=open('pyproject.toml','rb'); d=tomllib.load(f); print(d['project']['version'])")
+            echo "Publishing version from pyproject.toml: ${VERSION}"
           fi
-          echo "Version verified: ${ACTUAL}"
 
       - name: Build
         run: uv build --no-sources
