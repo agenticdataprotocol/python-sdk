@@ -29,6 +29,10 @@ on:
         options:
           - "pypi"
           - "testpypi"
+      ref:
+        description: "Branch or tag to publish from (e.g. main, v0.1.0). Defaults to the branch selected above."
+        required: false
+        type: string
 
 jobs:
   publish:
@@ -42,6 +46,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.ref || github.ref }}
 
       - name: Install uv
         uses: astral-sh/setup-uv@v5
