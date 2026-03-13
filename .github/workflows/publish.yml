@@ -51,8 +51,8 @@ jobs:
         run: |
           VERSION="${{ github.event.inputs.version }}"
           if [ -n "${VERSION}" ]; then
-            if [[ ! "${VERSION}" =~ \.dev[0-9]+$ && ! "${VERSION}" =~ \.rc[0-9]+$ ]]; then
-              echo "Error: version must end with .devN or .rcN (e.g. 0.1.0.dev1, 0.1.0.rc1)"
+            if [[ ! "${VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.(dev|rc)[0-9]+$ ]]; then
+              echo "Error: version must follow the format X.Y.Z.devN or X.Y.Z.rcN (e.g. 0.1.0.dev1, 0.1.0.rc1)"
               exit 1
             fi
             echo "Patching pyproject.toml with pre-release version: ${VERSION}"
