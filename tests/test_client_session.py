@@ -14,6 +14,7 @@
 
 """Tests for ClientSession."""
 
+import asyncio
 import json
 import unittest
 from typing import Any
@@ -29,6 +30,8 @@ from adp_sdk.shared import (
 from adp_sdk.transports import Transport
 from adp_sdk.types import (
     LATEST_PROTOCOL_VERSION,
+    DescribeResult,
+    DiscoverResult,
     Implementation,
 )
 from adp_sdk.types.common import PredicateGroup
@@ -541,3 +544,100 @@ class TestBasicAuth(unittest.TestCase):
     def test_basic_auth_username_with_colon_raises(self) -> None:
         with self.assertRaises(ValueError, msg="username must not contain a colon character"):
             basic_auth("user:name", "pass")
+
+
+# ============================================================
+# Concurrent access safety
+# ============================================================
+
+
+class _DelayedMockTransport(Transport):
+    """Mock transport that introduces async delay to simulate real I/O."""
+
+    def __init__(self, responses: list[str], delay: float = 0.05) -> None:
+        self.responses = list(responses)
+        self.written: list[str] = []
+        self._delay = delay
+        self._index = 0
+        self._started = False
+
+    async def start(self) -> None:
+        self._started = True
+
+    async def close(self) -> None:
+        self._started = False
+
+    async def write_message(self, message: str) -> None:
+        self.written.append(message)
+
+    async def read_message(self) -> str | None:
+        await asyncio.sleep(self._delay)
+        if self._index >= len(self.responses):
+            return None
+        resp = self.responses[self._index]
+        self._index += 1
+        return resp
+
+
+class TestClientSessionConcurrency(unittest.IsolatedAsyncioTestCase):
+    """Verify that concurrent protocol calls are serialized by _send_lock."""
+
+    async def test_concurrent_calls_do_not_swap_responses(self) -> None:
+        """Two concurrent requests must each receive their own response."""
+        discover_response = json.dumps(
+            {
+                "jsonrpc": "2.0",
+                "id": 2,
+                "result": {
+                    "resources": [{"resourceId": "t:x", "version": 1, "intentClasses": ["QUERY"]}],
+                },
+            }
+        )
+        describe_response = json.dumps(
+            {
+                "jsonrpc": "2.0",
+                "id": 3,
+                "result": {
+                    "resourceId": "t:x",
+                    "version": 1,
+                    "intentClass": "QUERY",
+                    "usageContract": {
+                        "fields": [{"fieldId": "id", "type": "INTEGER"}],
+                        "capabilities": {},
+                    },
+                },
+            }
+        )
+        transport = _DelayedMockTransport(
+            responses=[json.dumps(_make_init_response()), discover_response, describe_response],
+            delay=0.05,
+        )
+        async with ClientSession(transport) as session:
+            discover_result, describe_result = await asyncio.gather(
+                session.discover(),
+                session.describe("t:x", "QUERY"),
+            )
+            self.assertIsInstance(discover_result, DiscoverResult)
+            self.assertIsInstance(describe_result, DescribeResult)
+            self.assertEqual(len(discover_result.resources), 1)
+            self.assertEqual(describe_result.resource_id, "t:x")
+
+    async def test_concurrent_calls_no_runtime_error(self) -> None:
+        """Concurrent calls must not raise RuntimeError from transport."""
+        responses: list[str] = [json.dumps(_make_init_response())]
+        for i in range(2, 12):
+            responses.append(
+                json.dumps(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": i,
+                        "result": {"resources": []},
+                    }
+                )
+            )
+        transport = _DelayedMockTransport(responses=responses, delay=0.01)
+        async with ClientSession(transport) as session:
+            tasks = [session.discover() for _ in range(10)]
+            results = await asyncio.gather(*tasks)
+            for result in results:
+                self.assertIsInstance(result, DiscoverResult)
