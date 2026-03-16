@@ -1,15 +1,55 @@
 # License header check configuration.
-# Files matching include_patterns are required to have the copyright header.
-# Files matching exclude_patterns are skipped even if they match an include pattern.
+# All files are included by default — only exclusions need to be configured.
 # Patterns use Python pathlib glob syntax (** matches across directory boundaries).
-# To add new file types or directories, edit this file instead of check-license.py.
+# To adjust which files are checked, edit exclude_patterns below.
 
 copyright_marker = "Copyright 2026 Datastrato, Inc."
 
-include_patterns = [
-    "src/**/*.py",
-    "tests/**/*.py",
-    ".github/workflows/*.yml",
-]
+exclude_patterns = [
+    # Version control
+    ".git/**/*",
+    ".gitignore",
 
-exclude_patterns = []
+    # Virtual environment and worktrees
+    ".venv/**/*",
+    ".worktrees/**/*",
+
+    # Cache and build directories
+    "**/__pycache__/**/*",
+    ".pytest_cache/**/*",
+    ".ruff_cache/**/*",
+    "dist/**/*",
+
+    # Non-source text files
+    "**/*.md",
+    "**/*.toml",
+    "**/*.lock",
+    "**/*.txt",
+    "**/*.cfg",
+    "**/*.ini",
+
+    # Data and schema files
+    "**/*.json",
+    "schema/**/*",
+
+    # Binary and compiled files
+    "**/*.whl",
+    "**/*.gz",
+    "**/*.pyc",
+    "**/*.pyo",
+    "**/*.so",
+    "**/*.pem",
+    "**/*.png",
+    "**/*.jpg",
+    "**/*.ico",
+
+    # Type stub marker (PEP 561)
+    "**/*.typed",
+
+    # License and notice files
+    "LICENSE",
+    "NOTICE",
+
+    # GitHub issue templates (workflow YMLs are still checked)
+    ".github/ISSUE_TEMPLATE/**/*",
+]

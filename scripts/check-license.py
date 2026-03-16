@@ -12,10 +12,10 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Check that all files matching include patterns have the required license header.
+"""Check that every file has the required license header.
 
+All files are included by default (RAT philosophy); only exclusion patterns are configurable.
 Configuration is read from .license-check.toml in the project root.
-To add new file types or directories to check, edit .license-check.toml instead of this script.
 """
 
 import sys
@@ -43,16 +43,10 @@ def main() -> None:
         config = tomllib.load(f)
 
     marker: str = config.get("copyright_marker", "Copyright 2026 Datastrato, Inc.")
-    include_patterns: list[str] = config.get("include_patterns", [])
     exclude_patterns: list[str] = config.get("exclude_patterns", [])
 
-    if not include_patterns:
-        print("Warning: no include_patterns defined in .license-check.toml, nothing to check.")
-        return
-
-    included: set[Path] = set()
-    for pattern in include_patterns:
-        included.update(root.glob(pattern))
+    # Include all files by default (RAT philosophy)
+    included: set[Path] = set(root.glob("**/*"))
 
     excluded: set[Path] = set()
     for pattern in exclude_patterns:
@@ -65,6 +59,7 @@ def main() -> None:
         try:
             content = file_path.read_text(encoding="utf-8")
         except UnicodeDecodeError:
+            print(f"Warning: skipping non-UTF-8 file: {file_path.relative_to(root)}")
             continue
         if marker not in content:
             missing.append(file_path.relative_to(root))
