@@ -27,7 +27,7 @@ except ModuleNotFoundError:
     try:
         import tomli as tomllib  # type: ignore[no-redef]
     except ModuleNotFoundError:
-        print("Error: requires Python 3.11+ (tomllib) or 'tomli' package for Python 3.10.")
+        print("Error: requires Python 3.11+ (built-in tomllib) or install 'tomli' via: pip install tomli")
         sys.exit(1)
 
 
@@ -40,10 +40,22 @@ def main() -> None:
         sys.exit(1)
 
     with config_path.open("rb") as f:
-        config = tomllib.load(f)
+        try:
+            config = tomllib.load(f)
+        except tomllib.TOMLDecodeError as e:
+            print(f"Error: failed to parse {config_path}: {e}")
+            sys.exit(1)
 
     marker: str = config.get("copyright_marker", "Copyright 2026 Datastrato, Inc.")
     exclude_patterns: list[str] = config.get("exclude_patterns", [])
+
+    if not isinstance(marker, str):
+        print(f"Error: 'copyright_marker' must be a string in {config_path}")
+        sys.exit(1)
+
+    if not isinstance(exclude_patterns, list) or not all(isinstance(p, str) for p in exclude_patterns):
+        print(f"Error: 'exclude_patterns' must be a list of strings in {config_path}")
+        sys.exit(1)
 
     # Include all files by default (RAT philosophy)
     included: set[Path] = set(root.glob("**/*"))
@@ -52,7 +64,7 @@ def main() -> None:
     for pattern in exclude_patterns:
         excluded.update(root.glob(pattern))
 
-    files_to_check = sorted(p for p in included - excluded if p.is_file())
+    files_to_check = sorted(p for p in included - excluded if p.is_file() and not p.is_symlink())
 
     missing: list[Path] = []
     for file_path in files_to_check:
@@ -60,6 +72,9 @@ def main() -> None:
             content = file_path.read_text(encoding="utf-8")
         except UnicodeDecodeError:
             print(f"Warning: skipping non-UTF-8 file: {file_path.relative_to(root)}")
+            continue
+        except OSError as e:
+            print(f"Warning: skipping unreadable file: {file_path.relative_to(root)} ({e})")
             continue
         if marker not in content:
             missing.append(file_path.relative_to(root))
