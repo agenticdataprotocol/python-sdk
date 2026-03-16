@@ -20,6 +20,7 @@ initialization, capability negotiation, and all protocol operations.
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import itertools
 import logging
@@ -113,6 +114,7 @@ class ClientSession:
         self._capabilities = capabilities or ClientCapabilities()
         self._authorization = authorization
         self._id_counter = itertools.count(1)
+        self._send_lock = asyncio.Lock()
         self._initialized = False
         self._server_info: Implementation | None = None
         self._server_capabilities: ServerCapabilities | None = None
@@ -299,6 +301,9 @@ class ClientSession:
     ) -> Any:
         """Send a JSON-RPC request and return the parsed result.
 
+        Serializes concurrent calls with an internal lock to prevent
+        response-ID mismatches on the underlying transport.
+
         Args:
             method: The JSON-RPC method name (e.g. ``adp.discover``).
             params: The request parameters.
@@ -311,32 +316,33 @@ class ClientSession:
             ADPError: If the server responds with an error.
             ConnectionError: If the transport connection is lost.
         """
-        request_id = next(self._id_counter)
-        params_dict = params.model_dump(by_alias=True, exclude_none=True)
+        async with self._send_lock:
+            request_id = next(self._id_counter)
+            params_dict = params.model_dump(by_alias=True, exclude_none=True)
 
-        if self._authorization is not None:
-            meta = params_dict.setdefault("_meta", {})
-            meta["authorization"] = self._authorization
+            if self._authorization is not None:
+                meta = params_dict.setdefault("_meta", {})
+                meta["authorization"] = self._authorization
 
-        request = JSONRPCRequest(
-            id=request_id,
-            method=method,
-            params=params_dict,
-        )
+            request = JSONRPCRequest(
+                id=request_id,
+                method=method,
+                params=params_dict,
+            )
 
-        await self._transport.write_message(serialize_message(request))
+            await self._transport.write_message(serialize_message(request))
 
-        raw = await self._transport.read_message()
-        if raw is None:
-            raise ConnectionError("Transport connection lost (EOF)")
+            raw = await self._transport.read_message()
+            if raw is None:
+                raise ConnectionError("Transport connection lost (EOF)")
 
-        data = deserialize_json(raw)
-        self._handle_error(data)
+            data = deserialize_json(raw)
+            self._handle_error(data)
 
-        if "result" not in data:
-            raise ConnectionError(f"Malformed response: missing 'result' key (id={data.get('id')})")
+            if "result" not in data:
+                raise ConnectionError(f"Malformed response: missing 'result' key (id={data.get('id')})")
 
-        return result_type.model_validate(data["result"])
+            return result_type.model_validate(data["result"])
 
     def _handle_error(self, data: dict[str, Any]) -> None:
         """Raise an ADPError if the response contains an error."""
