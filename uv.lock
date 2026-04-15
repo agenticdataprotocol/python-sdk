@@ -1,19 +1,19 @@
 version = 1
-revision = 2
+revision = 3
 requires-python = ">=3.10"
 
 [[package]]
 name = "adp-sdk"
-version = "0.1.0.dev0"
+version = "0.2.0.dev0"
 source = { editable = "." }
 dependencies = [
     { name = "anyio" },
+    { name = "httpx" },
     { name = "pydantic" },
 ]
 
 [package.optional-dependencies]
 dev = [
-    { name = "httpx" },
     { name = "jsonschema" },
     { name = "pyright" },
     { name = "ruff" },
@@ -22,7 +22,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "anyio", specifier = ">=4.5" },
-    { name = "httpx", marker = "extra == 'dev'", specifier = ">=0.27.1" },
+    { name = "httpx", specifier = ">=0.27.1" },
     { name = "jsonschema", marker = "extra == 'dev'", specifier = ">=4.0" },
     { name = "pydantic", specifier = ">=2.12.0" },
     { name = "pyright", marker = "extra == 'dev'", specifier = ">=1.1.400" },

@@ -5,8 +5,8 @@ protocol that allows AI agents to access heterogeneous data systems safely and
 reproducibly via a unified intent interface.
 
 This SDK provides a **client-side** API for connecting to any ADP-compliant server
-(such as [adp-hypervisor](https://github.com/agenticdataprotocol/adp-hypervisor)) over **stdio
-transport**.
+(such as [adp-hypervisor](https://github.com/agenticdataprotocol/adp-hypervisor)) over **stdio**
+or **HTTP** transport.
 
 ## Installation
 
@@ -19,6 +19,8 @@ pip install adp-sdk
 ```
 
 ## Quick Start
+
+### Stdio transport (subprocess)
 
 ```python
 import asyncio
@@ -50,6 +52,24 @@ async def main():
 asyncio.run(main())
 ```
 
+### HTTP transport
+
+```python
+import asyncio
+from adp_sdk import http_client, basic_auth
+
+async def main():
+    async with http_client(
+        "http://localhost:8000/adp",
+        authorization=basic_auth("alice", "secret"),
+    ) as session:
+        discovery = await session.discover()
+        for resource in discovery.resources:
+            print(f"  {resource.resource_id}: {resource.description}")
+
+asyncio.run(main())
+```
+
 ## API Overview
 
 ### `stdio_client` (convenience)
@@ -60,6 +80,15 @@ async with stdio_client(command, authorization=basic_auth("user", "secret")) as 
 ```
 
 Launches an ADP server as a subprocess and returns an initialized `ClientSession`.
+
+### `http_client` (convenience)
+
+```python
+async with http_client("http://localhost:8000/adp", authorization=basic_auth("user", "secret")) as session:
+    ...
+```
+
+Connects to a running ADP server over HTTP and returns an initialized `ClientSession`.
 
 ### `ClientSession`
 
