@@ -21,6 +21,7 @@ from unittest.mock import AsyncMock, patch
 
 import httpx
 
+from adp_sdk import http_client
 from adp_sdk.transports.http import HttpClientTransport
 
 # -- Helpers -----------------------------------------------------------------
@@ -237,6 +238,14 @@ class TestHttpClientTransportMessages(unittest.IsolatedAsyncioTestCase):
             await transport.write_message(_VALID_REQUEST)
             self.assertEqual(captured_headers[0]["authorization"], "Bearer token123")
 
+    async def test_write_with_unread_response_raises(self) -> None:
+        """write_message raises if the previous response has not been read."""
+        transport = _make_transport()
+        async with transport:
+            await transport.write_message(_VALID_REQUEST)
+            with self.assertRaises(RuntimeError):
+                await transport.write_message(_VALID_REQUEST)
+
 
 # ============================================================================
 
@@ -282,3 +291,25 @@ class TestHttpClientTransportErrorResponses(unittest.IsolatedAsyncioTestCase):
             self.assertIsNotNone(result)
             data = json.loads(result)  # type: ignore[arg-type]
             self.assertEqual(data["error"]["code"], -32700)
+
+
+# ============================================================================
+
+
+class TestHttpClientConvenience(unittest.IsolatedAsyncioTestCase):
+    """Tests for the http_client convenience context manager."""
+
+    @patch("adp_sdk.ClientSession")
+    async def test_authorization_conflicts_with_header_raises(self, mock_session_cls: Any) -> None:
+        """authorization argument must not be combined with an Authorization header."""
+        mock_session = AsyncMock()
+        mock_session.__aenter__.return_value = mock_session
+        mock_session.__aexit__.return_value = None
+        mock_session_cls.return_value = mock_session
+
+        with self.assertRaises(ValueError):
+            async with http_client(
+                headers={"authorization": "Bearer from-header"},
+                authorization="Bearer from-argument",
+            ):
+                self.fail("http_client should reject conflicting authorization inputs")

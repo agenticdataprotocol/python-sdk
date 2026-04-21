@@ -97,10 +97,13 @@ class HttpClientTransport(Transport):
 
         Raises:
             RuntimeError: If the transport is not started.
+            RuntimeError: If the previous response has not been read yet.
             httpx.ConnectError: If the server is unreachable.
         """
         if self._client is None:
             raise RuntimeError("Transport not started; call start() first")
+        if self._pending_response is not None:
+            raise RuntimeError("Previous response not read; call read_message() before write_message() again")
 
         headers = {**self._headers, "Content-Type": "application/json"}
         response = await self._client.post(self._url, content=message, headers=headers)
