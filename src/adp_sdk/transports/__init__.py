@@ -15,7 +15,9 @@
 """ADP transports."""
 
 from .base import Transport
+from .http import HttpClientTransport
 
 __all__ = [
     "Transport",
+    "HttpClientTransport",
 ]
